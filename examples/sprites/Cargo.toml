@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+[package]
+name         = "sprites"
+description  = "MUA Engine sample — 2D batching, bitmap text and frame animation"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+authors.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+
+[dependencies]
+mua-math.workspace    = true
+mua-sprite.workspace  = true
+mua-profile.workspace = true
+mua-rhi.workspace     = true
+mua-rhi-cpu.workspace = true
+
+[lints]
+workspace = true

@@ -47,6 +47,9 @@ validate: release ## Run every sample; each verifies its own output and exits no
 	@./target/release/obj_viewer --out $(OUT)/obj_viewer.ppm > $(OUT)/obj_viewer.log \
 	  && printf '  $(c_ok)ok$(c_off)    obj_viewer -> $(OUT)/obj_viewer.ppm\n' \
 	  || { printf '  $(c_err)FAIL$(c_off)  obj_viewer\n'; cat $(OUT)/obj_viewer.log; exit 1; }
+	@./target/release/sprites $(OUT)/sprites.ppm > $(OUT)/sprites.log \
+	  && printf '  $(c_ok)ok$(c_off)    sprites -> $(OUT)/sprites.ppm\n' \
+	  || { printf '  $(c_err)FAIL$(c_off)  sprites\n'; cat $(OUT)/sprites.log; exit 1; }
 	@./target/release/gltf_viewer --out $(OUT)/gltf_viewer.ppm > $(OUT)/gltf_viewer.log \
 	  && printf '  $(c_ok)ok$(c_off)    gltf_viewer -> $(OUT)/gltf_viewer.ppm\n' \
 	  || { printf '  $(c_err)FAIL$(c_off)  gltf_viewer\n'; cat $(OUT)/gltf_viewer.log; exit 1; }
@@ -86,6 +89,11 @@ run-obj-viewer: release ## Import and render an OBJ (ARGS="path/to/model.obj")
 run-gltf-viewer: release ## Load a glTF through the VFS and render it textured
 	@mkdir -p $(OUT)
 	./target/release/gltf_viewer --out $(OUT)/gltf_viewer.ppm $(ARGS)
+
+.PHONY: run-sprites
+run-sprites: release ## Draw the 2D sample: batching, bitmap text, frame animation
+	@mkdir -p $(OUT)
+	./target/release/sprites $(OUT)/sprites.ppm
 
 .PHONY: compare-backends
 compare-backends: release ## Render the same scene on CPU and GPU and diff them
@@ -143,9 +151,11 @@ link: ## Point dependencies at sibling checkouts for local cross-repo work
 	   printf 'mua-procgen = { path = "../core/crates/mua-procgen" }\n' >> Cargo.toml; \
 	   printf 'mua-asset   = { path = "../core/crates/mua-asset" }\n' >> Cargo.toml; \
 	   printf 'mua-vfs     = { path = "../core/crates/mua-vfs" }\n' >> Cargo.toml; \
+	   printf 'mua-profile = { path = "../core/crates/mua-profile" }\n' >> Cargo.toml; \
 	   printf '[patch."https://github.com/MUAEngine/render"]\n' >> Cargo.toml; \
 	   printf 'mua-rhi     = { path = "../render/crates/mua-rhi" }\n' >> Cargo.toml; \
 	   printf 'mua-rhi-cpu = { path = "../render/crates/mua-rhi-cpu" }\n' >> Cargo.toml; \
+	   printf 'mua-sprite  = { path = "../render/crates/mua-sprite" }\n' >> Cargo.toml; \
 	   printf '[patch."https://github.com/MUAEngine/assets"]\n' >> Cargo.toml; \
 	   printf 'mua-assets  = { path = "../assets/crates/mua-assets" }\n' >> Cargo.toml; \
 	   printf '  $(c_ok)ok$(c_off)    linked to sibling checkouts\n'; \

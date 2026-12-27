@@ -36,6 +36,7 @@ make validate        # run all three; each verifies its own output
 | [`window`](examples/window/) | A live GL window, input and present | an on-screen window |
 | [`obj_viewer`](examples/obj_viewer/) | Importing and rendering a mesh from disk | `out/obj_viewer.ppm` |
 | [`gltf_viewer`](examples/gltf_viewer/) | The whole asset path: VFS, asset store, glTF, PNG, textured draw | `out/gltf_viewer.ppm` |
+| [`sprites`](examples/sprites/) | 2D batching, bitmap text, frame animation, nearest filtering | `out/sprites.ppm` |
 
 ### `gltf_viewer` — every layer, together
 

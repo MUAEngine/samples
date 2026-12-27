@@ -16,6 +16,7 @@ members  = [
   "examples/window",
   "examples/obj_viewer",
   "examples/gltf_viewer",
+  "examples/sprites",
 ]
 
 [workspace.package]
@@ -38,6 +39,8 @@ mua-platform = { git = "https://github.com/MUAEngine/core", branch = "main" }
 mua-assets   = { git = "https://github.com/MUAEngine/assets", branch = "main" }
 mua-asset    = { git = "https://github.com/MUAEngine/core",   branch = "main" }
 mua-vfs      = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-profile  = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-sprite   = { git = "https://github.com/MUAEngine/render", branch = "main" }
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
