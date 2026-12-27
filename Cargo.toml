@@ -9,7 +9,13 @@
 
 [workspace]
 resolver = "2"
-members  = ["examples/spin", "examples/triangle", "examples/terrain", "examples/window"]
+members  = [
+  "examples/spin",
+  "examples/triangle",
+  "examples/terrain",
+  "examples/window",
+  "examples/obj_viewer",
+]
 
 [workspace.package]
 version      = "2027.1.0"
@@ -28,6 +34,7 @@ mua-rhi     = { git = "https://github.com/MUAEngine/render", branch = "main" }
 mua-rhi-cpu = { git = "https://github.com/MUAEngine/render", branch = "main" }
 mua-rhi-gl   = { git = "https://github.com/MUAEngine/render", branch = "main" }
 mua-platform = { git = "https://github.com/MUAEngine/core", branch = "main" }
+mua-assets   = { git = "https://github.com/MUAEngine/assets", branch = "main" }
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }

@@ -89,6 +89,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mua-assets"
+version = "2027.1.0"
+source = "git+https://github.com/MUAEngine/assets?branch=main#9384206516a8e68bd61a20b18a60ffb96f3e81e8"
+dependencies = [
+ "mua-math",
+]
+
+[[package]]
 name = "mua-core"
 version = "2027.1.0"
 source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
@@ -100,7 +108,7 @@ dependencies = [
 [[package]]
 name = "mua-math"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
+source = "git+https://github.com/MUAEngine/core?branch=main#046f3d33d44b0c142a3439783437e3967329a959"
 
 [[package]]
 name = "mua-mem"
@@ -151,6 +159,16 @@ dependencies = [
  "mua-math",
  "mua-platform",
  "mua-rhi",
+]
+
+[[package]]
+name = "obj_viewer"
+version = "2027.1.0"
+dependencies = [
+ "mua-assets",
+ "mua-math",
+ "mua-rhi",
+ "mua-rhi-cpu",
 ]
 
 [[package]]

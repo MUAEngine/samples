@@ -33,6 +33,26 @@ make validate        # run all three; each verifies its own output
 | [`spin`](examples/spin/) | ECS and job-system throughput, headless | frame-time statistics |
 | [`triangle`](examples/triangle/) | The smallest complete render path | `out/triangle.ppm` |
 | [`terrain`](examples/terrain/) | Procedural generation end to end | `out/terrain.ppm` |
+| [`window`](examples/window/) | A live GL window, input and present | an on-screen window |
+| [`obj_viewer`](examples/obj_viewer/) | Importing and rendering a mesh from disk | `out/obj_viewer.ppm` |
+
+### `obj_viewer` — the other half of programming-first
+
+"Programming-first" is not "programming-only". A terrain generator still needs
+a rock to scatter, and nobody writes a rock as a vertex list. This sample reads
+a Wavefront OBJ and renders it:
+
+```bash
+make run-obj-viewer                            # the bundled torus
+make run-obj-viewer ARGS="path/to/model.obj"   # your own
+```
+
+The bundled model is deliberately awkward in the ways real exported files are:
+quads rather than triangles, texture coordinates with their own index space
+including the wrap seam, and **no vertex normals at all**, so the importer
+generates them. Verification checks that shading *varies*, not merely that
+pixels were drawn — coverage alone would pass a mesh whose normals are all
+identical.
 
 ### `terrain` — programming-first, demonstrated
 

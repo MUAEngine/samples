@@ -44,6 +44,9 @@ validate: release ## Run every sample; each verifies its own output and exits no
 	 else \
 	   printf '  $(c_warn)skip$(c_off)  terrain (gl): no GPU available here\n'; \
 	 fi
+	@./target/release/obj_viewer --out $(OUT)/obj_viewer.ppm > $(OUT)/obj_viewer.log \
+	  && printf '  $(c_ok)ok$(c_off)    obj_viewer -> $(OUT)/obj_viewer.ppm\n' \
+	  || { printf '  $(c_err)FAIL$(c_off)  obj_viewer\n'; cat $(OUT)/obj_viewer.log; exit 1; }
 	@if [ -n "$$DISPLAY" ] && ./target/release/window --frames 30 --resolution 64 \
 	      --screenshot $(OUT)/window.ppm > $(OUT)/window.log 2>&1; then \
 	   printf '  $(c_ok)ok$(c_off)    window (gl)   -> $(OUT)/window.ppm\n'; \
@@ -70,6 +73,11 @@ run-triangle: release ## Render a triangle to out/triangle.ppm
 run-terrain: release ## Render procedural terrain (ARGS="--backend gl")
 	@mkdir -p $(OUT)
 	./target/release/terrain --out $(OUT)/terrain.ppm $(ARGS)
+
+.PHONY: run-obj-viewer
+run-obj-viewer: release ## Import and render an OBJ (ARGS="path/to/model.obj")
+	@mkdir -p $(OUT)
+	./target/release/obj_viewer --out $(OUT)/obj_viewer.ppm $(ARGS)
 
 .PHONY: compare-backends
 compare-backends: release ## Render the same scene on CPU and GPU and diff them
@@ -128,6 +136,8 @@ link: ## Point dependencies at sibling checkouts for local cross-repo work
 	   printf '[patch."https://github.com/MUAEngine/render"]\n' >> Cargo.toml; \
 	   printf 'mua-rhi     = { path = "../render/crates/mua-rhi" }\n' >> Cargo.toml; \
 	   printf 'mua-rhi-cpu = { path = "../render/crates/mua-rhi-cpu" }\n' >> Cargo.toml; \
+	   printf '[patch."https://github.com/MUAEngine/assets"]\n' >> Cargo.toml; \
+	   printf 'mua-assets  = { path = "../assets/crates/mua-assets" }\n' >> Cargo.toml; \
 	   printf '  $(c_ok)ok$(c_off)    linked to sibling checkouts\n'; \
 	   printf '  $(c_warn)note$(c_off)  run make unlink before committing\n'; \
 	 fi

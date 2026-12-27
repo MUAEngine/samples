@@ -1,0 +1,7 @@
+# MUA Engine sample asset.
+# Author: Maifee Ul Asad
+newmtl brass
+Kd 0.78 0.58 0.22
+Ks 0.40 0.36 0.20
+Ns 48
+d 1.0
