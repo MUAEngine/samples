@@ -33,15 +33,35 @@ const HEIGHT: u32 = 400;
 const BACKGROUND: [f32; 4] = [0.53, 0.70, 0.88, 1.0]; // sky
 const AMPLITUDE: f32 = 7.0;
 
+/// Which backend to render on.
+///
+/// Runtime selection from a ranked candidate list, with the choice and the
+/// reason logged — ADR-0010's rule, at the one dynamic boundary the design
+/// permits.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Backend {
+    /// Pick the best available, falling back with an explanation.
+    Auto,
+    /// Force the software rasterizer.
+    Cpu,
+    /// Force OpenGL; fail rather than fall back.
+    Gl,
+}
+
 struct Config {
     seed: u64,
     resolution: u32,
     out: PathBuf,
+    backend: Backend,
 }
 
 fn parse_args() -> Config {
-    let mut cfg =
-        Config { seed: 0x00C0_FFEE, resolution: 96, out: PathBuf::from("out/terrain.ppm") };
+    let mut cfg = Config {
+        seed: 0x00C0_FFEE,
+        resolution: 96,
+        out: PathBuf::from("out/terrain.ppm"),
+        backend: Backend::Auto,
+    };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < args.len() {
@@ -64,12 +84,29 @@ fn parse_args() -> Config {
                     cfg.out = PathBuf::from(v);
                 }
             }
+            "--backend" | "-b" => {
+                i += 1;
+                cfg.backend = match args.get(i).map(String::as_str) {
+                    Some("cpu") => Backend::Cpu,
+                    Some("gl") => Backend::Gl,
+                    Some("auto") | None => Backend::Auto,
+                    Some(other) => {
+                        eprintln!("terrain: unknown backend '{other}'. Use auto, cpu or gl.");
+                        std::process::exit(2);
+                    }
+                };
+            }
             "--help" | "-h" => {
                 println!(
                     "terrain — MUA Engine procedural generation sample\n\n\
-                     USAGE:\n  terrain [--seed N] [--resolution N] [--out PATH]\n\n\
+                     USAGE:\n  terrain [--seed N] [--resolution N] [--backend B] [--out PATH]\n\n\
+                     OPTIONS:\n  \
+                     -s, --seed N        world seed (default 0xC0FFEE)\n  \
+                     -r, --resolution N  grid cells per side (default 96)\n  \
+                     -b, --backend B     auto | cpu | gl   (default auto)\n  \
+                     -o, --out PATH      output PPM path\n\n\
                      The entire scene is a pure function of the seed. The same\n\
-                     seed produces a byte-identical image on any machine.\n"
+                     seed produces the same world on any machine and any backend.\n"
                 );
                 std::process::exit(0);
             }
@@ -194,18 +231,38 @@ fn render<D: Device>(
     Ok(color)
 }
 
+/// Counts pixels that are not sky.
+///
+/// The sky reference is **sampled from the frame's top-left corner** rather
+/// than computed from the clear colour, and compared with a tolerance.
+///
+/// Computing it was a bug: GL converts 0.70 to 178 and the software rasterizer
+/// converts it to 179, so an exact comparison against a hardcoded value made
+/// every sky pixel count as drawn, and the GL render reported 100% coverage
+/// for an image that was visually identical to the CPU one. One unit in one
+/// channel. A cross-backend check cannot assume either backend's rounding.
+fn count_terrain_pixels(pixels: &[u8]) -> usize {
+    const TOLERANCE: u8 = 4;
+    let sky = [pixels[0], pixels[1], pixels[2]];
+    pixels
+        .chunks_exact(4)
+        .filter(|p| {
+            p[0].abs_diff(sky[0]) > TOLERANCE
+                || p[1].abs_diff(sky[1]) > TOLERANCE
+                || p[2].abs_diff(sky[2]) > TOLERANCE
+        })
+        .count()
+}
+
 fn verify(pixels: &[u8], mesh: &Mesh) -> Option<String> {
     if let Some(problem) = mesh.validate() {
         return Some(format!("generated mesh is malformed: {problem}"));
     }
+    if pixels.len() < 4 {
+        return Some("frame is empty".to_owned());
+    }
 
-    let bg = [
-        (BACKGROUND[0] * 255.0 + 0.5) as u8,
-        (BACKGROUND[1] * 255.0 + 0.5) as u8,
-        (BACKGROUND[2] * 255.0 + 0.5) as u8,
-        255,
-    ];
-    let drawn = pixels.chunks_exact(4).filter(|p| p != &bg).count();
+    let drawn = count_terrain_pixels(pixels);
     if drawn == 0 {
         return Some("nothing was drawn: every pixel is still the sky colour".to_owned());
     }
@@ -217,9 +274,12 @@ fn verify(pixels: &[u8], mesh: &Mesh) -> Option<String> {
     // Terrain must be shaded, not flat: a surface lit by a directional light
     // produces many distinct luminances. A single value means normals or
     // lighting are not reaching the rasterizer.
+    let sky = [pixels[0], pixels[1], pixels[2]];
     let shades: std::collections::HashSet<u8> = pixels
         .chunks_exact(4)
-        .filter(|p| p != &bg)
+        .filter(|p| {
+            p[0].abs_diff(sky[0]) > 4 || p[1].abs_diff(sky[1]) > 4 || p[2].abs_diff(sky[2]) > 4
+        })
         .map(|p| ((u32::from(p[0]) + u32::from(p[1]) + u32::from(p[2])) / 3) as u8)
         .collect();
     if shades.len() < 20 {
@@ -238,6 +298,96 @@ fn verify(pixels: &[u8], mesh: &Mesh) -> Option<String> {
     }
 
     None
+}
+
+/// Renders on the chosen backend, falling back with a logged reason.
+///
+/// What a render produced.
+struct Rendered {
+    pixels: Vec<u8>,
+    backend: &'static str,
+    triangles: u64,
+    detail: String,
+    /// Time to create the device. Reported separately because EGL context
+    /// creation is ~100 ms and has nothing to do with rendering cost — folding
+    /// it into the frame time would make the GPU look slower than the software
+    /// rasterizer, which would be a lie.
+    setup: std::time::Duration,
+    /// Time to submit, draw and read back.
+    draw: std::time::Duration,
+}
+
+fn select_and_render(
+    choice: Backend,
+    vertices: &[Vertex],
+    indices: &[u32],
+    light: Vec3,
+    ambient: f32,
+) -> Result<Rendered, RhiError> {
+    let cpu = |note: &str| -> Result<Rendered, RhiError> {
+        if !note.is_empty() {
+            println!("    note: {note}");
+        }
+        let t0 = Instant::now();
+        let mut d = CpuDevice::new().with_light(light).with_ambient(ambient);
+        let setup = t0.elapsed();
+        let t1 = Instant::now();
+        let color = render(&mut d, vertices, indices)?;
+        let pixels = d.read_texture(&color)?;
+        Ok(Rendered {
+            pixels,
+            backend: "cpu",
+            triangles: d.triangles_submitted(),
+            detail: "software rasterizer".to_owned(),
+            setup,
+            draw: t1.elapsed(),
+        })
+    };
+
+    #[cfg(feature = "gl")]
+    let gl = || -> Result<Rendered, RhiError> {
+        let t0 = Instant::now();
+        let mut d = mua_rhi_gl::GlDevice::new()?
+            .with_light([light.x, light.y, light.z])
+            .with_ambient(ambient);
+        let setup = t0.elapsed();
+        let detail = format!("{} — {}", d.renderer(), d.gl_version());
+        let t1 = Instant::now();
+        let color = render(&mut d, vertices, indices)?;
+        let pixels = d.read_texture(&color)?;
+        Ok(Rendered {
+            pixels,
+            backend: "gl",
+            triangles: d.triangles_submitted(),
+            detail,
+            setup,
+            draw: t1.elapsed(),
+        })
+    };
+
+    match choice {
+        Backend::Cpu => cpu(""),
+        #[cfg(feature = "gl")]
+        Backend::Gl => gl(),
+        #[cfg(not(feature = "gl"))]
+        Backend::Gl => Err(RhiError::Unsupported {
+            operation: "the gl backend".to_owned(),
+            backend: "this build",
+        }),
+        Backend::Auto => {
+            // Ranked candidate list: gl first, cpu as the fallback that always
+            // works. The reason for a fallback is logged, never silent.
+            #[cfg(feature = "gl")]
+            {
+                match gl() {
+                    Ok(r) => Ok(r),
+                    Err(e) => cpu(&format!("gl unavailable, using cpu ({e})")),
+                }
+            }
+            #[cfg(not(feature = "gl"))]
+            cpu("built without the gl feature")
+        }
+    }
 }
 
 fn main() -> ExitCode {
@@ -281,50 +431,43 @@ fn main() -> ExitCode {
 
     // --- render -----------------------------------------------------------
     let vertices = to_vertices(&mesh);
-    let mut device = CpuDevice::new().with_light(Vec3::new(-0.5, -1.0, -0.35)).with_ambient(0.35);
+    let light = Vec3::new(-0.5, -1.0, -0.35);
+    let ambient = 0.35;
 
-    let render_start = Instant::now();
-    let color = match render(&mut device, &vertices, &mesh.indices) {
-        Ok(c) => c,
+    // The one dynamic boundary: pick a backend once, log why, then everything
+    // below is monomorphized per backend (ADR-0009).
+    let result = match select_and_render(cfg.backend, &vertices, &mesh.indices, light, ambient) {
+        Ok(r) => r,
         Err(e) => {
             eprintln!("\nrender failed: {e}");
             return ExitCode::FAILURE;
         }
     };
-    let render_time = render_start.elapsed();
-
-    let pixels = match device.read_texture(&color) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("\nreadback failed: {e}");
-            return ExitCode::FAILURE;
-        }
-    };
+    let pixels = result.pixels;
 
     println!();
     println!("  rendered");
-    println!("    backend {}", device.kind().name());
-    println!(
-        "    {} of {} triangles rasterized in {:.2?}",
-        device.triangles_rasterized(),
-        device.triangles_submitted(),
-        render_time
-    );
+    println!("    backend {}  ({})", result.backend, result.detail);
+    println!("    {} triangles submitted", result.triangles);
+    println!("    device setup  {:>9.2?}", result.setup);
+    println!("    draw+readback {:>9.2?}", result.draw);
 
     // --- verify -----------------------------------------------------------
+    // Write the image BEFORE verifying: a failed check is exactly when you
+    // most want to look at what was actually produced.
+    if let Err(e) = write_ppm(&cfg.out, WIDTH, HEIGHT, &pixels) {
+        eprintln!("\nfailed to write {}: {e}", cfg.out.display());
+        return ExitCode::FAILURE;
+    }
+
     println!();
     println!("  verification");
     if let Some(problem) = verify(&pixels, &mesh) {
         eprintln!("    FAILED: {problem}");
+        eprintln!("    the frame was still written to {} — look at it", cfg.out.display());
         return ExitCode::FAILURE;
     }
-    let bg = [
-        (BACKGROUND[0] * 255.0 + 0.5) as u8,
-        (BACKGROUND[1] * 255.0 + 0.5) as u8,
-        (BACKGROUND[2] * 255.0 + 0.5) as u8,
-        255,
-    ];
-    let drawn = pixels.chunks_exact(4).filter(|p| p != &bg).count();
+    let drawn = count_terrain_pixels(&pixels);
     println!("    ok  the generated mesh is well formed");
     println!(
         "    ok  {drawn} pixels drawn ({:.1}% coverage)",
@@ -333,10 +476,6 @@ fn main() -> ExitCode {
     println!("    ok  the surface is shaded, not flat");
     println!("    ok  the heightmap has real elevation range");
 
-    if let Err(e) = write_ppm(&cfg.out, WIDTH, HEIGHT, &pixels) {
-        eprintln!("\nfailed to write {}: {e}", cfg.out.display());
-        return ExitCode::FAILURE;
-    }
     println!();
     println!("  wrote {}", cfg.out.display());
     println!("  no asset files were read; the scene is a function of seed 0x{:X}", cfg.seed);

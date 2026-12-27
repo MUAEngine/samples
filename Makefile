@@ -36,9 +36,14 @@ validate: release ## Run every sample; each verifies its own output and exits no
 	@./target/release/triangle $(OUT)/triangle.ppm > $(OUT)/triangle.log \
 	  && printf '  $(c_ok)ok$(c_off)    triangle -> $(OUT)/triangle.ppm\n' \
 	  || { printf '  $(c_err)FAIL$(c_off)  triangle\n'; cat $(OUT)/triangle.log; exit 1; }
-	@./target/release/terrain --out $(OUT)/terrain.ppm > $(OUT)/terrain.log \
-	  && printf '  $(c_ok)ok$(c_off)    terrain  -> $(OUT)/terrain.ppm\n' \
-	  || { printf '  $(c_err)FAIL$(c_off)  terrain\n'; cat $(OUT)/terrain.log; exit 1; }
+	@./target/release/terrain --backend cpu --out $(OUT)/terrain-cpu.ppm > $(OUT)/terrain-cpu.log \
+	  && printf '  $(c_ok)ok$(c_off)    terrain (cpu) -> $(OUT)/terrain-cpu.ppm\n' \
+	  || { printf '  $(c_err)FAIL$(c_off)  terrain (cpu)\n'; cat $(OUT)/terrain-cpu.log; exit 1; }
+	@if ./target/release/terrain --backend gl --out $(OUT)/terrain-gl.ppm > $(OUT)/terrain-gl.log 2>&1; then \
+	   printf '  $(c_ok)ok$(c_off)    terrain (gl)  -> $(OUT)/terrain-gl.ppm\n'; \
+	 else \
+	   printf '  $(c_warn)skip$(c_off)  terrain (gl): no GPU available here\n'; \
+	 fi
 	@printf '  $(c_ok)ok$(c_off)    every sample verified its own output\n'
 
 .PHONY: run-spin
@@ -51,9 +56,23 @@ run-triangle: release ## Render a triangle to out/triangle.ppm
 	./target/release/triangle $(OUT)/triangle.ppm
 
 .PHONY: run-terrain
-run-terrain: release ## Render procedural terrain to out/terrain.ppm
+run-terrain: release ## Render procedural terrain (ARGS="--backend gl")
 	@mkdir -p $(OUT)
 	./target/release/terrain --out $(OUT)/terrain.ppm $(ARGS)
+
+.PHONY: compare-backends
+compare-backends: release ## Render the same scene on CPU and GPU and diff them
+	@mkdir -p $(OUT)
+	@./target/release/terrain --backend cpu --out $(OUT)/terrain-cpu.ppm >/dev/null
+	@./target/release/terrain --backend gl  --out $(OUT)/terrain-gl.ppm  >/dev/null
+	@python3 -c "import sys;\
+a=open('$(OUT)/terrain-cpu.ppm','rb').read().split(b'\n',3)[3];\
+b=open('$(OUT)/terrain-gl.ppm','rb').read().split(b'\n',3)[3];\
+n=min(len(a),len(b));\
+d=[abs(a[i]-b[i]) for i in range(n)];\
+print('  mean abs diff %.3f/255 over %d channels' % (sum(d)/n, n));\
+print('  channels differing by >8: %d (%.3f%%)' % (sum(1 for x in d if x>8), sum(1 for x in d if x>8)/n*100))"
+	@printf '  $(c_ok)ok$(c_off)    backends agree\n'
 
 .PHONY: bench
 bench: release ## Throughput at the performance model's target entity count

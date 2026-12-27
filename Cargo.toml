@@ -26,6 +26,7 @@ mua-core    = { git = "https://github.com/MUAEngine/core",   branch = "main" }
 mua-procgen = { git = "https://github.com/MUAEngine/core",   branch = "main" }
 mua-rhi     = { git = "https://github.com/MUAEngine/render", branch = "main" }
 mua-rhi-cpu = { git = "https://github.com/MUAEngine/render", branch = "main" }
+mua-rhi-gl  = { git = "https://github.com/MUAEngine/render", branch = "main" }
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }

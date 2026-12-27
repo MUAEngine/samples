@@ -15,6 +15,13 @@ mua-math.workspace    = true
 mua-procgen.workspace = true
 mua-rhi.workspace     = true
 mua-rhi-cpu.workspace = true
+# Optional: the GPU path. Absent, terrain still renders on the CPU backend —
+# a missing optional backend removes a feature, never the build.
+mua-rhi-gl = { workspace = true, optional = true }
+
+[features]
+default = ["gl"]
+gl      = ["dep:mua-rhi-gl"]
 
 [lints]
 workspace = true

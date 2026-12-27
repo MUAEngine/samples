@@ -47,6 +47,27 @@ make run-terrain ARGS="--seed 42 --resolution 128"
 The sample regenerates the mesh from the same seed and asserts the two are
 identical, so the determinism claim is checked rather than stated.
 
+It also runs on **either backend**:
+
+```bash
+make run-terrain ARGS="--backend gl"    # NVIDIA RTX 3060, GL 4.3
+make run-terrain ARGS="--backend cpu"   # software rasterizer
+make compare-backends                    # render both and diff them
+```
+
+`--backend auto` ranks GL first and falls back to the software rasterizer with
+the reason logged — never silently.
+
+| | device setup | draw + readback |
+|---|---|---|
+| GL (RTX 3060) | 125.6 ms (one-time EGL init) | **2.53 ms** |
+| CPU rasterizer | 150 ns | 6.53 ms |
+
+The two images agree to a **mean absolute difference of 0.19/255**; 3 of
+768,000 channels differ by more than 8. Setup is reported separately because
+folding a one-time 125 ms EGL init into frame time would make the GPU look
+slower than software, which would be a lie.
+
 ### `triangle` — the render path, verified
 
 Renders a gradient triangle and then **checks the pixels**: that something was
