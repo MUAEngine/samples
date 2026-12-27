@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+[package]
+name         = "spin"
+description  = "MUA Engine sample — headless ECS and job-system throughput"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+authors.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+
+[dependencies]
+mua-math.workspace = true
+mua-core.workspace = true
+mua-mem.workspace  = true
+
+[lints]
+workspace = true

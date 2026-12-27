@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+[package]
+name         = "triangle"
+description  = "MUA Engine sample — the first pixels, rendered and verified"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+authors.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+
+[dependencies]
+mua-math.workspace    = true
+mua-rhi.workspace     = true
+mua-rhi-cpu.workspace = true
+
+[lints]
+workspace = true

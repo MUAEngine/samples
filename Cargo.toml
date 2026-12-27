@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+#
+# Author: Maifee Ul Asad
+#
+# Each sample is its own crate under examples/, so that it can be read, built
+# and run on its own. Samples use ONLY public API — that is what forces the
+# engine to be a library rather than a framework (goal G4).
+
+[workspace]
+resolver = "2"
+members  = ["examples/spin", "examples/triangle", "examples/terrain"]
+
+[workspace.package]
+version      = "2027.1.0"
+edition      = "2021"
+rust-version = "1.83"
+authors      = ["Maifee Ul Asad"]
+license      = "MIT"
+repository   = "https://github.com/MUAEngine/samples"
+
+[workspace.dependencies]
+mua-math    = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-mem     = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-core    = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-procgen = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-rhi     = { git = "https://github.com/MUAEngine/render", branch = "main" }
+mua-rhi-cpu = { git = "https://github.com/MUAEngine/render", branch = "main" }
+
+[workspace.lints.rust]
+rust_2018_idioms = { level = "deny", priority = -1 }
+unsafe_code      = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions  = "allow"
+must_use_candidate       = "allow"
+many_single_char_names   = "allow"
+similar_names            = "allow"
+cast_precision_loss      = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss           = "allow"
+
+# Samples must be measured with optimization on, or the numbers are noise.
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+lto           = "thin"
+codegen-units = 1

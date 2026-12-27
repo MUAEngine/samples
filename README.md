@@ -7,88 +7,124 @@
 
 > Author: **Maifee Ul Asad** · License: **MIT**
 
-Sample projects and benchmarks. Every milestone's deliverable lands here.
+Runnable samples and benchmarks. Each lives in its own crate under
+[`examples/`](examples/) so it can be read, built and run on its own.
 
 **Layer L5.** Uses only public API — which is the point. See the
 [architecture overview](https://github.com/MUAEngine/docs/blob/main/analysis/04-architecture-overview.md).
 
 ---
 
-## Why this repository matters more than it looks
-
-Two project rules depend on it:
-
-1. **Every milestone must end in something a person can run.** A milestone that
-   delivers only infrastructure has failed, regardless of how much
-   infrastructure it delivered. The runnable thing lands here.
-2. **Samples use only public API**, so the engine is forced to be a library
-   from the first commit — no "we'll make it embeddable later". That is how
-   [goal G4](https://github.com/MUAEngine/docs/blob/main/analysis/01-goals-and-non-goals.md) gets tested rather than
-   promised.
-
-The pattern comes from DLA-Future's `miniapp/` and Fission's `sandbox/` — see
-the [teardowns](https://github.com/MUAEngine/study/blob/main/teardowns/).
-
-## Planned contents
-
-| Path | Milestone | What |
-|------|-----------|------|
-| `spin/` | 2027.01 | 100,000 entities rotating, headless, frame-time histogram |
-| `triangle/` | 2027.03 | The first pixels |
-| `cubes/` | 2027.03 | 50,000 instanced draws |
-| `particles/` | 2027.06 | 10 M GPU particles, on both compute backends |
-| `game/` | 2027.12 | A small but complete playable sample |
-| `benchmarks/` | ongoing | Per-release benchmark results, committed |
-
-## Benchmarks
-
-`benchmarks/<version>/` holds each release's results, committed, so that
-**regressions across releases are visible in `git diff` rather than only in
-memory**.
-
-Benchmark names are referenced from the
-[performance model](https://github.com/MUAEngine/docs/blob/main/analysis/06-performance-model.md), and a performance
-claim anywhere in the project must cite one of them. Uncited claims are removed
-in review.
-
-| Benchmark | Measures |
-|-----------|----------|
-| `bench-ecs` | Query iteration, spawn throughput, structural change |
-| `bench-jobs` | Scheduling overhead per job and per parallel-for chunk |
-| `bench-render` | Draw calls per frame before the CPU bottlenecks |
-| `bench-compute` | Particle throughput, CUDA versus portable |
-| `bench-assets` | Cold-cache load bandwidth |
-| `bench-startup` | Time to first frame, and idle memory |
-| `bench-build` | Incremental rebuild time |
-
-## Build
+## Quick start
 
 ```bash
-make              # build all samples that this machine can
-make run-spin     # run one
-make bench        # all benchmarks, results to target/bench/
-make ci
+make run-terrain     # procedural terrain -> out/terrain.ppm
+make run-triangle    # a triangle        -> out/triangle.ppm
+make run-spin        # ECS throughput, headless
+make validate        # run all three; each verifies its own output
 ```
 
-## Status
+---
 
-**Scaffold. No code yet.** `spin` is the first deliverable, due with the
-[`2027.01` milestone](https://github.com/MUAEngine/docs/blob/main/analysis/08-roadmap.md). It renders nothing
-deliberately — adding a GPU at that point would hide which half is slow.
+## Samples
 
-Its exit criterion is that `bench-ecs` and `bench-jobs` produce numbers. They
-do not have to be *good* numbers; they have to exist, so that the performance
-model stops being a guess.
+| Sample | What it demonstrates | Output |
+|--------|----------------------|--------|
+| [`spin`](examples/spin/) | ECS and job-system throughput, headless | frame-time statistics |
+| [`triangle`](examples/triangle/) | The smallest complete render path | `out/triangle.ppm` |
+| [`terrain`](examples/terrain/) | Procedural generation end to end | `out/terrain.ppm` |
+
+### `terrain` — programming-first, demonstrated
+
+Generates a heightmap from fractal noise, builds a mesh, colours it by
+elevation, renders it, and verifies the result. **No asset files are read.**
+The entire scene is a pure function of one 64-bit seed:
+
+```bash
+make run-terrain ARGS="--seed 42 --resolution 128"
+```
+
+The sample regenerates the mesh from the same seed and asserts the two are
+identical, so the determinism claim is checked rather than stated.
+
+### `triangle` — the render path, verified
+
+Renders a gradient triangle and then **checks the pixels**: that something was
+drawn at all, that coverage is 10–45% of the frame, that the centre is covered
+and the corners are not, and that each vertex colour dominates nearest its own
+vertex. It finds where each channel actually peaks rather than sampling
+hardcoded coordinates — the first version did the latter and broke the moment
+the camera moved.
+
+### `spin` — the core, measured
+
+One million entities, rotated every tick, with no GPU involved. Rendering
+nothing is deliberate: a GPU at this stage would hide which half is slow.
+
+---
+
+## Every sample verifies itself
+
+A sample that draws nothing still exits zero. So each one checks its own output
+and returns a non-zero exit code when the check fails, which is what makes
+`make validate` meaningful. With no hosted CI
+([ADR-0005](https://github.com/MUAEngine/docs/blob/main/adr/0005-no-github-actions-local-ci.md)) this is a real part of
+the project's test coverage, not a demo.
+
+```
+== running samples
+  ok    spin
+  ok    triangle -> out/triangle.ppm
+  ok    terrain  -> out/terrain.ppm
+  ok    every sample verified its own output
+```
+
+## Output format
+
+Samples write binary PPM (P6). No image dependency is needed to produce it, and
+every viewer reads it. To convert:
+
+```bash
+convert out/terrain.ppm out/terrain.png     # ImageMagick
+ffmpeg -i out/terrain.ppm out/terrain.png   # or ffmpeg
+```
+
+## Measured results
+
+From `make bench` on a 16-core x86-64 machine, debug-free release build.
+These are the first real numbers the project has; the
+[performance model](https://github.com/MUAEngine/docs/blob/main/analysis/06-performance-model.md) is being corrected
+against them rather than the other way round.
+
+| Metric | Measured |
+|--------|----------|
+| Entity spawn | ~109 ns/entity, batched |
+| Transform+rotate, 1 M entities, single thread | 19.7 ms/tick |
+| Transform+rotate, 1 M entities, 15 workers | 5.4 ms/tick (3.59× speedup) |
+| Terrain generation, 9409 vertices | 1.04 ms |
+| Software rasterization, 18 432 triangles at 640×400 | 6.4 ms |
+
+**The single-threaded path misses the 4 ms simulation budget by a factor of
+five.** That is the most useful thing these numbers say, and it is why
+`bench-jobs` exists before the scheduler does.
+
+## Why samples use only public API
+
+The engine is forced to be a library from the first commit, because something
+outside it must link it — no "we'll make it embeddable later", which is a
+promise projects rarely keep. If a sample needs something the public API cannot
+express, the API is wrong. That is [goal G4](https://github.com/MUAEngine/docs/blob/main/analysis/01-goals-and-non-goals.md)
+being tested rather than promised.
 
 ## Assets
 
-Only assets we can license are committed here. The asset pipeline reads from a
-user-provided location rather than bundling content — the
-[SanAndreasUnity teardown](https://github.com/MUAEngine/study/blob/main/teardowns/sanandreasunity.md)
-is where that principle comes from.
+Only assets we can license are committed here, and currently there are none —
+`terrain` generates its content instead. The asset pipeline reads from a
+user-provided location rather than bundling content.
 
 ## Documentation
 
 [Roadmap](https://github.com/MUAEngine/docs/blob/main/analysis/08-roadmap.md) ·
 [Performance model](https://github.com/MUAEngine/docs/blob/main/analysis/06-performance-model.md) ·
-[Architecture](https://github.com/MUAEngine/docs/blob/main/analysis/04-architecture-overview.md)
+[Architecture](https://github.com/MUAEngine/docs/blob/main/analysis/04-architecture-overview.md) ·
+[Contributing](https://github.com/MUAEngine/docs/blob/main/CONTRIBUTING.md)
