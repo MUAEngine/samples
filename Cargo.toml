@@ -15,6 +15,7 @@ members  = [
   "examples/terrain",
   "examples/window",
   "examples/obj_viewer",
+  "examples/gltf_viewer",
 ]
 
 [workspace.package]
@@ -35,6 +36,8 @@ mua-rhi-cpu = { git = "https://github.com/MUAEngine/render", branch = "main" }
 mua-rhi-gl   = { git = "https://github.com/MUAEngine/render", branch = "main" }
 mua-platform = { git = "https://github.com/MUAEngine/core", branch = "main" }
 mua-assets   = { git = "https://github.com/MUAEngine/assets", branch = "main" }
+mua-asset    = { git = "https://github.com/MUAEngine/core",   branch = "main" }
+mua-vfs      = { git = "https://github.com/MUAEngine/core",   branch = "main" }
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }

@@ -35,6 +35,39 @@ make validate        # run all three; each verifies its own output
 | [`terrain`](examples/terrain/) | Procedural generation end to end | `out/terrain.ppm` |
 | [`window`](examples/window/) | A live GL window, input and present | an on-screen window |
 | [`obj_viewer`](examples/obj_viewer/) | Importing and rendering a mesh from disk | `out/obj_viewer.ppm` |
+| [`gltf_viewer`](examples/gltf_viewer/) | The whole asset path: VFS, asset store, glTF, PNG, textured draw | `out/gltf_viewer.ppm` |
+
+### `gltf_viewer` — every layer, together
+
+```bash
+make run-gltf-viewer                                # the bundled sphere
+make run-gltf-viewer ARGS="models/sphere.gltf"      # external buffer and texture
+make run-gltf-viewer ARGS="models/torus.obj"        # the same path, another format
+```
+
+A file on disk becomes a textured frame, through every piece in turn: the VFS
+mounts a content directory, the asset store loads and reference-counts and
+records dependencies, `mua-assets` parses the glTF and decodes the PNG, and the
+RHI uploads the texture and draws.
+
+Every other sample tests one layer. This one exists because the layers were each
+correct on their own and had never been asked to work together — and it found
+two things immediately:
+
+1. **`gltf::load` could only read buffers from the filesystem.** A `.glb`
+   loaded through the VFS; a `.gltf` with an external `.bin` beside it did not.
+   Neither crate was wrong on its own; the seam between them had no door in it.
+   `gltf::parse_with` is that door.
+2. **Its own texture check was broken.** `p[0] > p[2] + 24` on `u8` wrapped at
+   256, so a grey pixel counted as warm and an untextured render passed the
+   texture test. The test meant to catch a missing texture was the thing that
+   was missing.
+
+The verification asserts the texture *reached the frame*: both checkerboard
+hues present, in quantity. Coverage and shading would pass an untextured render
+of the same model, which is precisely the failure worth catching here — every
+layer working and the texture quietly not arriving. There is a test that
+renders exactly that and requires it to fail.
 
 ### `obj_viewer` — the other half of programming-first
 

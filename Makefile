@@ -47,6 +47,9 @@ validate: release ## Run every sample; each verifies its own output and exits no
 	@./target/release/obj_viewer --out $(OUT)/obj_viewer.ppm > $(OUT)/obj_viewer.log \
 	  && printf '  $(c_ok)ok$(c_off)    obj_viewer -> $(OUT)/obj_viewer.ppm\n' \
 	  || { printf '  $(c_err)FAIL$(c_off)  obj_viewer\n'; cat $(OUT)/obj_viewer.log; exit 1; }
+	@./target/release/gltf_viewer --out $(OUT)/gltf_viewer.ppm > $(OUT)/gltf_viewer.log \
+	  && printf '  $(c_ok)ok$(c_off)    gltf_viewer -> $(OUT)/gltf_viewer.ppm\n' \
+	  || { printf '  $(c_err)FAIL$(c_off)  gltf_viewer\n'; cat $(OUT)/gltf_viewer.log; exit 1; }
 	@if [ -n "$$DISPLAY" ] && ./target/release/window --frames 30 --resolution 64 \
 	      --screenshot $(OUT)/window.ppm > $(OUT)/window.log 2>&1; then \
 	   printf '  $(c_ok)ok$(c_off)    window (gl)   -> $(OUT)/window.ppm\n'; \
@@ -78,6 +81,11 @@ run-terrain: release ## Render procedural terrain (ARGS="--backend gl")
 run-obj-viewer: release ## Import and render an OBJ (ARGS="path/to/model.obj")
 	@mkdir -p $(OUT)
 	./target/release/obj_viewer --out $(OUT)/obj_viewer.ppm $(ARGS)
+
+.PHONY: run-gltf-viewer
+run-gltf-viewer: release ## Load a glTF through the VFS and render it textured
+	@mkdir -p $(OUT)
+	./target/release/gltf_viewer --out $(OUT)/gltf_viewer.ppm $(ARGS)
 
 .PHONY: compare-backends
 compare-backends: release ## Render the same scene on CPU and GPU and diff them
@@ -133,6 +141,8 @@ link: ## Point dependencies at sibling checkouts for local cross-repo work
 	   printf 'mua-mem     = { path = "../core/crates/mua-mem" }\n' >> Cargo.toml; \
 	   printf 'mua-core    = { path = "../core/crates/mua-core" }\n' >> Cargo.toml; \
 	   printf 'mua-procgen = { path = "../core/crates/mua-procgen" }\n' >> Cargo.toml; \
+	   printf 'mua-asset   = { path = "../core/crates/mua-asset" }\n' >> Cargo.toml; \
+	   printf 'mua-vfs     = { path = "../core/crates/mua-vfs" }\n' >> Cargo.toml; \
 	   printf '[patch."https://github.com/MUAEngine/render"]\n' >> Cargo.toml; \
 	   printf 'mua-rhi     = { path = "../render/crates/mua-rhi" }\n' >> Cargo.toml; \
 	   printf 'mua-rhi-cpu = { path = "../render/crates/mua-rhi-cpu" }\n' >> Cargo.toml; \

@@ -1,0 +1,132 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "MUA Engine sample asset generator"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "sphere",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "sphere",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "checker",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metallicFactor": 0.1,
+    "roughnessFactor": 0.8,
+    "baseColorTexture": {
+     "index": 0
+    }
+   }
+  }
+ ],
+ "textures": [
+  {
+   "source": 0
+  }
+ ],
+ "images": [
+  {
+   "name": "checker",
+   "uri": "checker.png"
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 47003,
+   "uri": "sphere.bin"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 10332,
+   "byteStride": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10332,
+   "byteLength": 10332,
+   "byteStride": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20664,
+   "byteLength": 6888,
+   "byteStride": 8
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27552,
+   "byteLength": 19200
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 861,
+   "type": "VEC3",
+   "min": [
+    -0.8,
+    -0.8,
+    -0.8
+   ],
+   "max": [
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 861,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 861,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 4800,
+   "type": "SCALAR"
+  }
+ ]
+}

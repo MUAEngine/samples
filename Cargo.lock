@@ -51,6 +51,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "gltf_viewer"
+version = "2027.1.0"
+dependencies = [
+ "mua-asset",
+ "mua-assets",
+ "mua-math",
+ "mua-rhi",
+ "mua-rhi-cpu",
+ "mua-vfs",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -89,9 +101,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mua-asset"
+version = "2027.1.0"
+source = "git+https://github.com/MUAEngine/core?branch=main#ff879741444c6ddcdc2999f15845ddca38d54db9"
+dependencies = [
+ "mua-vfs",
+]
+
+[[package]]
 name = "mua-assets"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/assets?branch=main#9384206516a8e68bd61a20b18a60ffb96f3e81e8"
+source = "git+https://github.com/MUAEngine/assets?branch=main#10c514c549f4d4eef62877ebe6958f031e6e26af"
 dependencies = [
  "mua-math",
 ]
@@ -99,7 +119,7 @@ dependencies = [
 [[package]]
 name = "mua-core"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
+source = "git+https://github.com/MUAEngine/core?branch=main#ff879741444c6ddcdc2999f15845ddca38d54db9"
 dependencies = [
  "mua-math",
  "mua-mem",
@@ -108,17 +128,17 @@ dependencies = [
 [[package]]
 name = "mua-math"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#046f3d33d44b0c142a3439783437e3967329a959"
+source = "git+https://github.com/MUAEngine/core?branch=main#ff879741444c6ddcdc2999f15845ddca38d54db9"
 
 [[package]]
 name = "mua-mem"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
+source = "git+https://github.com/MUAEngine/core?branch=main#ff879741444c6ddcdc2999f15845ddca38d54db9"
 
 [[package]]
 name = "mua-platform"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
+source = "git+https://github.com/MUAEngine/core?branch=main#ff879741444c6ddcdc2999f15845ddca38d54db9"
 dependencies = [
  "libloading",
 ]
@@ -126,7 +146,7 @@ dependencies = [
 [[package]]
 name = "mua-procgen"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
+source = "git+https://github.com/MUAEngine/core?branch=main#ff879741444c6ddcdc2999f15845ddca38d54db9"
 dependencies = [
  "mua-math",
 ]
@@ -134,7 +154,7 @@ dependencies = [
 [[package]]
 name = "mua-rhi"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#90183aad8eb25fdae64efb43ce31716cea03007e"
+source = "git+https://github.com/MUAEngine/render?branch=main#ea56e253353d14ff8c0dfc7b8851fbffe000aaf1"
 dependencies = [
  "mua-math",
 ]
@@ -142,7 +162,7 @@ dependencies = [
 [[package]]
 name = "mua-rhi-cpu"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#90183aad8eb25fdae64efb43ce31716cea03007e"
+source = "git+https://github.com/MUAEngine/render?branch=main#ea56e253353d14ff8c0dfc7b8851fbffe000aaf1"
 dependencies = [
  "mua-math",
  "mua-rhi",
@@ -151,7 +171,7 @@ dependencies = [
 [[package]]
 name = "mua-rhi-gl"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#90183aad8eb25fdae64efb43ce31716cea03007e"
+source = "git+https://github.com/MUAEngine/render?branch=main#ea56e253353d14ff8c0dfc7b8851fbffe000aaf1"
 dependencies = [
  "glow",
  "khronos-egl",
@@ -160,6 +180,11 @@ dependencies = [
  "mua-platform",
  "mua-rhi",
 ]
+
+[[package]]
+name = "mua-vfs"
+version = "2027.1.0"
+source = "git+https://github.com/MUAEngine/core?branch=main#ff879741444c6ddcdc2999f15845ddca38d54db9"
 
 [[package]]
 name = "obj_viewer"
@@ -227,9 +252,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.10"
+version = "3.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+checksum = "5a94fe7f87ab77057b1672484e386eb8645b0b9b59db4ee8caca9ee41997aef2"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+[package]
+name         = "gltf_viewer"
+description  = "MUA Engine sample — the whole asset path, from a file on disk to a textured frame"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+authors.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+
+[dependencies]
+mua-math.workspace    = true
+mua-assets.workspace  = true
+mua-asset.workspace   = true
+mua-vfs.workspace     = true
+mua-rhi.workspace     = true
+mua-rhi-cpu.workspace = true
+
+[lints]
+workspace = true
