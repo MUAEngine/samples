@@ -84,6 +84,34 @@ audit: scan-secrets ## Secret scan
 .PHONY: ci
 ci: fmt-check lint build test audit ## The gate — run before pushing
 
+.PHONY: link
+link: ## Point dependencies at sibling checkouts for local cross-repo work
+	@if grep -q '^\[patch' Cargo.toml; then \
+	   printf '  $(c_warn)skip$(c_off)  already linked; run make unlink first\n'; \
+	 else \
+	   printf '\n# --- make link: local development, do NOT commit ---\n' >> Cargo.toml; \
+	   printf '[patch."https://github.com/MUAEngine/core"]\n' >> Cargo.toml; \
+	   printf 'mua-math    = { path = "../core/crates/mua-math" }\n' >> Cargo.toml; \
+	   printf 'mua-mem     = { path = "../core/crates/mua-mem" }\n' >> Cargo.toml; \
+	   printf 'mua-core    = { path = "../core/crates/mua-core" }\n' >> Cargo.toml; \
+	   printf 'mua-procgen = { path = "../core/crates/mua-procgen" }\n' >> Cargo.toml; \
+	   printf '[patch."https://github.com/MUAEngine/render"]\n' >> Cargo.toml; \
+	   printf 'mua-rhi     = { path = "../render/crates/mua-rhi" }\n' >> Cargo.toml; \
+	   printf 'mua-rhi-cpu = { path = "../render/crates/mua-rhi-cpu" }\n' >> Cargo.toml; \
+	   printf '  $(c_ok)ok$(c_off)    linked to sibling checkouts\n'; \
+	   printf '  $(c_warn)note$(c_off)  run make unlink before committing\n'; \
+	 fi
+
+.PHONY: unlink
+unlink: ## Remove the local path patches
+	@python3 -c "import re,sys; p='Cargo.toml'; s=open(p).read(); i=s.find('# --- make link'); open(p,'w').write(s[:i].rstrip()+chr(10)) if i>=0 else None"
+	@printf '  $(c_ok)ok$(c_off)    unlinked\n'
+
+.PHONY: refresh
+refresh: ## Pull the latest pushed engine crates (cargo caches git checkouts)
+	$(CARGO) update
+	@printf '  $(c_ok)ok$(c_off)    dependencies refreshed\n'
+
 .PHONY: clean
 clean: ## Remove build outputs
 	$(CARGO) clean

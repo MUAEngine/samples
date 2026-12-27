@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "mua-core"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#7fcfac220cb8940348475f4b81c22f6f007f6d4f"
+source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
 dependencies = [
  "mua-math",
  "mua-mem",
@@ -14,17 +14,17 @@ dependencies = [
 [[package]]
 name = "mua-math"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#7fcfac220cb8940348475f4b81c22f6f007f6d4f"
+source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
 
 [[package]]
 name = "mua-mem"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#7fcfac220cb8940348475f4b81c22f6f007f6d4f"
+source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
 
 [[package]]
 name = "mua-procgen"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#7fcfac220cb8940348475f4b81c22f6f007f6d4f"
+source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
 dependencies = [
  "mua-math",
 ]

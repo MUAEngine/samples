@@ -118,16 +118,14 @@ fn simulate(world: &mut World, dt: f32) {
 fn simulate_parallel(world: &mut World, pool: &JobPool, dt: f32) -> usize {
     let mut touched = 0;
     for a in world.archetypes_with::<Transform>() {
-        // The spin column is read-only here; copy it out because two columns of
-        // the same archetype cannot be borrowed through the store at once.
-        let Some(spins) = world.archetype_column::<Spin>(a).map(<[Spin]>::to_vec) else {
+        // Borrow both columns at once — no copy. `archetype_pair_mut` exists
+        // precisely so a parallel system does not have to clone the read side.
+        let Some((transforms, spins)) = world.archetype_pair_mut::<Transform, Spin>(a) else {
             continue;
         };
-        let Some(transforms) = world.archetype_column_mut::<Transform>(a) else { continue };
         touched += transforms.len();
 
-        let spins = &spins;
-        pool.parallel_for_mut_indexed(transforms, 4096, |start, slice| {
+        pool.parallel_for_mut_indexed(transforms, 8192, |start, slice| {
             for (i, t) in slice.iter_mut().enumerate() {
                 let s = spins[start + i];
                 let delta = Quat::from_axis_angle(s.axis, s.rate * dt);
