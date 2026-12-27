@@ -44,7 +44,18 @@ validate: release ## Run every sample; each verifies its own output and exits no
 	 else \
 	   printf '  $(c_warn)skip$(c_off)  terrain (gl): no GPU available here\n'; \
 	 fi
+	@if [ -n "$$DISPLAY" ] && ./target/release/window --frames 30 --resolution 64 \
+	      --screenshot $(OUT)/window.ppm > $(OUT)/window.log 2>&1; then \
+	   printf '  $(c_ok)ok$(c_off)    window (gl)   -> $(OUT)/window.ppm\n'; \
+	 else \
+	   printf '  $(c_warn)skip$(c_off)  window: no display server here\n'; \
+	 fi
 	@printf '  $(c_ok)ok$(c_off)    every sample verified its own output\n'
+
+.PHONY: run-window
+run-window: release ## Open a live window with procedural terrain on the GPU
+	@mkdir -p $(OUT)
+	./target/release/window $(ARGS)
 
 .PHONY: run-spin
 run-spin: release ## Run the ECS throughput sample

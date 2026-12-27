@@ -91,7 +91,7 @@ dependencies = [
 [[package]]
 name = "mua-core"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
+source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
 dependencies = [
  "mua-math",
  "mua-mem",
@@ -100,17 +100,25 @@ dependencies = [
 [[package]]
 name = "mua-math"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
+source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
 
 [[package]]
 name = "mua-mem"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
+source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
+
+[[package]]
+name = "mua-platform"
+version = "2027.1.0"
+source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
+dependencies = [
+ "libloading",
+]
 
 [[package]]
 name = "mua-procgen"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/core?branch=main#f7b93b9a868b4924d8a09b9828e7c8cce43eff9f"
+source = "git+https://github.com/MUAEngine/core?branch=main#03abe005dac409cd3f4aa6c5b2391711bb9da71f"
 dependencies = [
  "mua-math",
 ]
@@ -118,7 +126,7 @@ dependencies = [
 [[package]]
 name = "mua-rhi"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#c09ed83c89f2f19226a6542045b50fd931df667e"
+source = "git+https://github.com/MUAEngine/render?branch=main#90183aad8eb25fdae64efb43ce31716cea03007e"
 dependencies = [
  "mua-math",
 ]
@@ -126,7 +134,7 @@ dependencies = [
 [[package]]
 name = "mua-rhi-cpu"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#c09ed83c89f2f19226a6542045b50fd931df667e"
+source = "git+https://github.com/MUAEngine/render?branch=main#90183aad8eb25fdae64efb43ce31716cea03007e"
 dependencies = [
  "mua-math",
  "mua-rhi",
@@ -135,12 +143,13 @@ dependencies = [
 [[package]]
 name = "mua-rhi-gl"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#c09ed83c89f2f19226a6542045b50fd931df667e"
+source = "git+https://github.com/MUAEngine/render?branch=main#90183aad8eb25fdae64efb43ce31716cea03007e"
 dependencies = [
  "glow",
  "khronos-egl",
  "libloading",
  "mua-math",
+ "mua-platform",
  "mua-rhi",
 ]
 
@@ -302,6 +311,18 @@ checksum = "9c9d4be7b2cd23cc3846041f92aad9858065ac34a8c384770c82e5f6a5a2f937"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "window"
+version = "2027.1.0"
+dependencies = [
+ "mua-core",
+ "mua-math",
+ "mua-platform",
+ "mua-procgen",
+ "mua-rhi",
+ "mua-rhi-gl",
 ]
 
 [[package]]

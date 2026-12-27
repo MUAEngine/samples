@@ -9,7 +9,7 @@
 
 [workspace]
 resolver = "2"
-members  = ["examples/spin", "examples/triangle", "examples/terrain"]
+members  = ["examples/spin", "examples/triangle", "examples/terrain", "examples/window"]
 
 [workspace.package]
 version      = "2027.1.0"
@@ -26,7 +26,8 @@ mua-core    = { git = "https://github.com/MUAEngine/core",   branch = "main" }
 mua-procgen = { git = "https://github.com/MUAEngine/core",   branch = "main" }
 mua-rhi     = { git = "https://github.com/MUAEngine/render", branch = "main" }
 mua-rhi-cpu = { git = "https://github.com/MUAEngine/render", branch = "main" }
-mua-rhi-gl  = { git = "https://github.com/MUAEngine/render", branch = "main" }
+mua-rhi-gl   = { git = "https://github.com/MUAEngine/render", branch = "main" }
+mua-platform = { git = "https://github.com/MUAEngine/core", branch = "main" }
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
