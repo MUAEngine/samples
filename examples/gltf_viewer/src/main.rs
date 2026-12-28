@@ -29,6 +29,7 @@ use std::process::ExitCode;
 use mua_asset::{Assets, LoadContext, Loader};
 use mua_assets::{gltf, image, obj, Scene, Texture};
 use mua_math::{Mat4, Quat, Vec3};
+use mua_render::{Material, MaterialBatch, Materials};
 use mua_rhi::{
     ClearValue, CullMode, Device, DrawCall, RhiError, TextureDesc, TextureFormat, TextureUsage,
     Vertex, Viewport,
@@ -162,8 +163,13 @@ impl Loader for ImageLoader {
 #[derive(Debug)]
 struct Loaded {
     scene: Scene,
-    /// The base-colour texture, if the model had one that could be decoded.
-    texture: Option<Texture>,
+    /// Every image the model names that decoded, by its index in
+    /// `scene.images`.
+    ///
+    /// Every one, not the first: a model with a body texture and a glass
+    /// texture used to render as whichever came first, because one texture
+    /// per draw was all the RHI could bind.
+    textures: Vec<(usize, Texture)>,
 }
 
 /// Loads a model and its first base-colour texture through the VFS.
@@ -176,13 +182,16 @@ fn load_everything(
     let handle = models.load(vfs, &ModelLoader { vfs }, path).map_err(|e| e.to_string())?;
     let scene = models.get(&handle).ok_or("the model vanished")?.clone();
 
-    // The first material with a texture decides what gets bound. One texture
-    // per draw is all the RHI can bind today; a material system is a different
-    // piece of work and pretending otherwise here would hide that.
-    let wanted = scene.materials.iter().find_map(|m| m.diffuse_map);
-    let texture = match wanted.and_then(|i| scene.images.get(i)) {
-        None => None,
-        Some(image) => match &image.source {
+    // Every image a material names, decoded once. The material table uploads
+    // each one once more and shares it between the materials that name it.
+    let mut textures = Vec::new();
+    let mut wanted: Vec<usize> = scene.materials.iter().filter_map(|m| m.diffuse_map).collect();
+    wanted.sort_unstable();
+    wanted.dedup();
+
+    for index in wanted {
+        let Some(image) = scene.images.get(index) else { continue };
+        let decoded = match &image.source {
             mua_assets::ImageSource::Embedded(bytes) => match image::decode(bytes) {
                 Ok(texture) => Some(texture),
                 Err(e) => {
@@ -200,9 +209,12 @@ fn load_everything(
                     }
                 }
             }
-        },
-    };
-    Ok(Loaded { scene, texture })
+        };
+        if let Some(decoded) = decoded {
+            textures.push((index, decoded));
+        }
+    }
+    Ok(Loaded { scene, textures })
 }
 
 /// Renders the scene, with the texture bound if the backend can sample one.
@@ -232,23 +244,50 @@ fn render<D: Device>(device: &mut D, loaded: &Loaded) -> Result<(D::Texture, boo
     )?;
     device.clear(&mut depth, ClearValue::FAR)?;
 
+    // The material table owns the GPU textures and shares them: two materials
+    // naming one image upload it once.
+    //
     // Uploaded only when the backend says it can sample. A backend that cannot
     // draws the model untextured and says so, rather than showing black.
     let can_sample = device.capabilities().texture_sampling;
-    let bound = match (&loaded.texture, can_sample) {
-        (Some(texture), true) => {
-            let mut gpu = device.create_texture(&TextureDesc {
-                label: "base-color",
-                width: texture.width,
-                height: texture.height,
-                format: TextureFormat::Rgba8Unorm,
-                usage: TextureUsage::COPY_DST,
-            })?;
-            device.upload_texture(&mut gpu, &texture.pixels)?;
-            Some(gpu)
+    let mut materials = Materials::<D>::new();
+    let mut uploaded = Vec::new();
+    if can_sample {
+        for (index, texture) in &loaded.textures {
+            let id = materials.add_texture(
+                device,
+                "base-color",
+                texture.width,
+                texture.height,
+                &texture.pixels,
+            )?;
+            uploaded.push((*index, id));
         }
-        _ => None,
-    };
+    }
+
+    // One material per material the file described, so a model with a body
+    // texture and a glass texture gets both. The base colour is a uniform
+    // rather than baked into the vertices, which is what lets two materials
+    // share one mesh's geometry.
+    let mut ids = Vec::with_capacity(loaded.scene.materials.len());
+    for material in &loaded.scene.materials {
+        let mut gpu = Material::colored([
+            material.diffuse.x.clamp(0.0, 1.0),
+            material.diffuse.y.clamp(0.0, 1.0),
+            material.diffuse.z.clamp(0.0, 1.0),
+            material.opacity.clamp(0.0, 1.0),
+        ]);
+        gpu.metallic = material.metallic;
+        gpu.roughness = material.roughness;
+        if let Some(texture) =
+            material.diffuse_map.and_then(|i| uploaded.iter().find(|(j, _)| *j == i))
+        {
+            gpu = gpu.with_texture(texture.1);
+        }
+        ids.push(materials.add(gpu));
+    }
+    // The material a mesh gets when the file named none.
+    let plain = materials.add(Material::default());
 
     let model = Mat4::from_quat(Quat::from_axis_angle(Vec3::Y, 0.6))
         .mul_mat4(&Mat4::from_quat(Quat::from_axis_angle(Vec3::X, -0.25)));
@@ -257,41 +296,42 @@ fn render<D: Device>(device: &mut D, loaded: &Loaded) -> Result<(D::Texture, boo
     let proj = Mat4::perspective_rh(std::f32::consts::FRAC_PI_4, aspect, 0.1, 100.0);
     let mvp = proj.mul_mat4(&view).mul_mat4(&model);
 
+    // Gathered first, drawn second. The batch sorts by material, so the number
+    // of texture binds follows the material count rather than the mesh count.
+    let mut batch = MaterialBatch::new();
     for mesh in &loaded.scene.meshes {
-        let diffuse = mesh
-            .material
-            .and_then(|i| loaded.scene.materials.get(i))
-            .map_or(Vec3::ONE, |m| m.diffuse);
-        let tint = [
-            (diffuse.x.clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-            (diffuse.y.clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-            (diffuse.z.clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-            255,
-        ];
+        let id = mesh.material.and_then(|i| ids.get(i).copied()).unwrap_or(plain);
         let vertices: Vec<Vertex> = (0..mesh.vertex_count())
             .map(|i| Vertex {
                 position: mesh.positions[i],
                 normal: mesh.normals[i],
                 uv: mesh.uvs[i],
-                color: tint,
+                color: [255; 4],
             })
             .collect();
+        batch.push(id, &vertices, &mesh.indices, &Mat4::IDENTITY);
+    }
+    batch.finish();
+
+    for (id, span) in batch.groups() {
         let call = DrawCall {
-            vertices: &vertices,
-            indices: &mesh.indices,
+            vertices: batch.vertices(),
+            indices: &batch.indices()[span.clone()],
             viewport: Viewport::full(WIDTH, HEIGHT),
             cull: CullMode::Back,
         };
-        match &bound {
-            Some(texture) => {
-                device.draw_indexed_textured(&mut color, Some(&mut depth), &call, &mvp, texture)?;
-            }
-            None => device.draw_indexed(&mut color, Some(&mut depth), &call, &mvp)?,
-        }
+        device.draw_indexed_material(
+            &mut color,
+            Some(&mut depth),
+            &call,
+            &mvp,
+            materials.texture_of(*id),
+            &materials.params(*id),
+        )?;
     }
 
     device.finish_blocking()?;
-    Ok((color, bound.is_some()))
+    Ok((color, !uploaded.is_empty()))
 }
 
 fn background() -> [u8; 4] {
@@ -440,11 +480,17 @@ fn main() -> ExitCode {
         loaded.scene.materials.len(),
         loaded.scene.images.len()
     );
-    match &loaded.texture {
-        Some(t) => {
-            println!("  texture   {}x{}, {} bytes decoded", t.width, t.height, t.pixels.len());
+    if loaded.textures.is_empty() {
+        println!("  textures  none");
+    } else {
+        for (index, t) in &loaded.textures {
+            println!(
+                "  texture   image {index}: {}x{}, {} bytes decoded",
+                t.width,
+                t.height,
+                t.pixels.len()
+            );
         }
-        None => println!("  texture   none"),
     }
 
     let mut device = CpuDevice::new();
@@ -524,7 +570,8 @@ mod tests {
         let loaded = load("models/sphere.glb");
         assert_eq!(loaded.scene.triangle_count(), 1_600);
         assert_eq!(loaded.scene.materials.len(), 1);
-        let texture = loaded.texture.expect("the GLB carries its texture");
+        assert_eq!(loaded.textures.len(), 1, "the GLB carries its texture");
+        let texture = &loaded.textures[0].1;
         assert_eq!((texture.width, texture.height), (64, 64));
     }
 
@@ -539,8 +586,8 @@ mod tests {
         assert_eq!(from_glb.scene.meshes[0].positions, from_gltf.scene.meshes[0].positions);
         assert_eq!(from_glb.scene.meshes[0].indices, from_gltf.scene.meshes[0].indices);
 
-        let a = from_glb.texture.expect("embedded");
-        let b = from_gltf.texture.expect("external");
+        let a = &from_glb.textures.first().expect("embedded").1;
+        let b = &from_gltf.textures.first().expect("external").1;
         assert_eq!(a.pixels, b.pixels, "the same PNG, reached two ways");
     }
 
@@ -550,7 +597,7 @@ mod tests {
         // which.
         let loaded = load("models/torus.obj");
         assert_eq!(loaded.scene.triangle_count(), 2_304);
-        assert!(loaded.texture.is_none(), "the torus has no texture");
+        assert!(loaded.textures.is_empty(), "the torus has no texture");
     }
 
     #[test]
@@ -569,7 +616,7 @@ mod tests {
         // texture quietly missing. Rendering the same model untextured must
         // pass the geometry checks and fail the texture one.
         let mut loaded = load("models/sphere.glb");
-        loaded.texture = None;
+        loaded.textures.clear();
         let mut device = CpuDevice::new();
         let (color, textured) = render(&mut device, &loaded).expect("render");
         assert!(!textured);
@@ -660,5 +707,70 @@ mod tests {
             d.read_texture(&c).unwrap()
         };
         assert_eq!(once, twice);
+    }
+    #[test]
+    fn a_model_with_two_materials_renders_with_both() {
+        // The bug the material system was built for: this sample used to find
+        // the *first* base-colour texture in a file and draw the whole model
+        // with it, so a model with a body material and a glass material came
+        // out as one of them.
+        let mut loaded = load("models/torus.obj");
+        assert_eq!(loaded.scene.meshes.len(), 1, "the fixture is one mesh");
+
+        // Split it in two and give each half a loud, different colour.
+        let whole = loaded.scene.meshes[0].clone();
+        let half = (whole.indices.len() / 6) * 3;
+        let mut left = whole.clone();
+        left.indices.truncate(half);
+        left.material = Some(0);
+        let mut right = whole;
+        right.indices.drain(..half);
+        right.material = Some(1);
+        loaded.scene.meshes = vec![left, right];
+
+        let red = mua_assets::Material {
+            name: "red".to_owned(),
+            diffuse: Vec3::new(1.0, 0.0, 0.0),
+            ..Default::default()
+        };
+        let blue = mua_assets::Material {
+            name: "blue".to_owned(),
+            diffuse: Vec3::new(0.0, 0.0, 1.0),
+            ..Default::default()
+        };
+        loaded.scene.materials = vec![red, blue];
+
+        let mut device = CpuDevice::new();
+        let (color, _) = render(&mut device, &loaded).expect("render");
+        let pixels = device.read_texture(&color).expect("readback");
+
+        let reddish = pixels.chunks_exact(4).filter(|p| p[0] > 60 && p[2] < 20).count();
+        let bluish = pixels.chunks_exact(4).filter(|p| p[2] > 60 && p[0] < 20).count();
+        assert!(reddish > 200, "the red material drew: {reddish} pixels");
+        assert!(bluish > 200, "the blue material drew: {bluish} pixels");
+    }
+
+    #[test]
+    fn one_draw_per_material_however_many_meshes_there_are() {
+        // What the batch buys: bind count follows the material count. Six
+        // meshes sharing two materials is two draws, not six.
+        let mut loaded = load("models/torus.obj");
+        let whole = loaded.scene.meshes[0].clone();
+        loaded.scene.meshes = (0..6)
+            .map(|i| {
+                let mut mesh = whole.clone();
+                mesh.material = Some(i % 2);
+                mesh
+            })
+            .collect();
+        loaded.scene.materials = vec![
+            mua_assets::Material { name: "a".to_owned(), ..Default::default() },
+            mua_assets::Material { name: "b".to_owned(), ..Default::default() },
+        ];
+
+        let mut device = CpuDevice::new();
+        let before = device.draw_calls();
+        let _ = render(&mut device, &loaded).expect("render");
+        assert_eq!(device.draw_calls() - before, 2, "two materials, two draws");
     }
 }

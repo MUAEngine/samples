@@ -17,6 +17,7 @@ mua-asset.workspace   = true
 mua-vfs.workspace     = true
 mua-rhi.workspace     = true
 mua-rhi-cpu.workspace = true
+mua-render.workspace  = true
 
 [lints]
 workspace = true
