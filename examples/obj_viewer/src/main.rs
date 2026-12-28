@@ -138,6 +138,9 @@ fn render<D: Device>(device: &mut D, scene: &Scene) -> Result<D::Texture, RhiErr
 /// screen, which looks exactly like a broken importer.
 fn load(path: &Path) -> Result<Scene, mua_assets::AssetError> {
     let mut scene = obj::load(path)?;
+    // OBJ has no hierarchy, so this only normalizes the node list; it is here
+    // so the viewer reads the same way as the glTF one.
+    scene.flatten();
     for mesh in &mut scene.meshes {
         mesh.normalize_scale(FIT);
     }

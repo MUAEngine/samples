@@ -111,7 +111,7 @@ dependencies = [
 [[package]]
 name = "mua-assets"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/assets?branch=main#10c514c549f4d4eef62877ebe6958f031e6e26af"
+source = "git+https://github.com/MUAEngine/assets?branch=main#82fee48446c7b5b51eee28e6e23b0d300aec775d"
 dependencies = [
  "mua-math",
 ]

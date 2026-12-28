@@ -99,6 +99,10 @@ impl Loader for ModelLoader<'_> {
             }
         }
 
+        // Flattened here, which is what a static viewer wants: the importer
+        // keeps the hierarchy, and baking it is the caller's call. A renderer
+        // with a scene does this per frame instead.
+        scene.flatten();
         for mesh in &mut scene.meshes {
             mesh.normalize_scale(FIT);
         }
