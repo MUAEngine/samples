@@ -37,6 +37,41 @@ make validate        # run all three; each verifies its own output
 | [`obj_viewer`](examples/obj_viewer/) | Importing and rendering a mesh from disk | `out/obj_viewer.ppm` |
 | [`gltf_viewer`](examples/gltf_viewer/) | The whole asset path: VFS, asset store, glTF, PNG, textured draw | `out/gltf_viewer.ppm` |
 | [`sprites`](examples/sprites/) | 2D batching, bitmap text, frame animation, nearest filtering | `out/sprites.ppm` |
+| [`articulated`](examples/articulated/) | A transform hierarchy, animated, lowered, drawn, with billboards | `out/articulated.ppm` |
+
+### `articulated` — the hierarchy, and what it is for
+
+```bash
+make run-articulated
+```
+
+Five rigid segmented figures — a torso with a head, two arms, two legs — walking
+by **rotating their joints**, which is how a 1990s arcade shooter's enemies
+worked and what this engine could not do until the importer stopped flattening.
+Plus a muzzle flash billboard at an attachment point that draws nothing itself.
+
+The test that states the point: *rotating a shoulder moves the hand and not the
+torso*. A baked hierarchy fails it by construction.
+
+It also measures what it can honestly measure:
+
+```text
+   5 figures     60 nodes     30 items     1.9 us/lower   0.032 us/node
+  50 figures    600 nodes    300 items    14.2 us/lower   0.024 us/node
+ 500 figures   6000 nodes   3000 items   148.6 us/lower   0.025 us/node
+```
+
+**Lowering is linear and effectively free** — a 500-figure crowd costs 0.9% of a
+16 ms frame. That answers an open question from the
+[Mitsuba teardown](https://github.com/MUAEngine/study/blob/main/teardowns/mitsuba3.md):
+an offline renderer lowers once per scene and we lower sixty times a second, so
+whether we would need incremental or cached lowering was genuinely unknown.
+Measured, we do not — and the dirty-tracking scheme that would have bought it is
+a source of bugs we now do not have to carry.
+
+The rendering side's answer is not this sample's to give: a software rasterizer
+costs per pixel and a GPU costs per draw call, so the instancing question needs
+a GL measurement at a scale we have no content for yet.
 
 ### `gltf_viewer` — every layer, together
 

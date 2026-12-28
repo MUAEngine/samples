@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Maifee Ul Asad
+[package]
+name         = "articulated"
+description  = "MUA Engine sample — a hierarchy, animated, lowered, drawn, with billboards"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+authors.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+
+[dependencies]
+mua-math.workspace    = true
+mua-scene.workspace   = true
+mua-sprite.workspace  = true
+mua-profile.workspace = true
+mua-rhi.workspace     = true
+mua-rhi-cpu.workspace = true
+
+[lints]
+workspace = true

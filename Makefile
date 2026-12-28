@@ -47,6 +47,9 @@ validate: release ## Run every sample; each verifies its own output and exits no
 	@./target/release/obj_viewer --out $(OUT)/obj_viewer.ppm > $(OUT)/obj_viewer.log \
 	  && printf '  $(c_ok)ok$(c_off)    obj_viewer -> $(OUT)/obj_viewer.ppm\n' \
 	  || { printf '  $(c_err)FAIL$(c_off)  obj_viewer\n'; cat $(OUT)/obj_viewer.log; exit 1; }
+	@./target/release/articulated $(OUT)/articulated.ppm > $(OUT)/articulated.log \
+	  && printf '  $(c_ok)ok$(c_off)    articulated -> $(OUT)/articulated.ppm\n' \
+	  || { printf '  $(c_err)FAIL$(c_off)  articulated\n'; cat $(OUT)/articulated.log; exit 1; }
 	@./target/release/sprites $(OUT)/sprites.ppm > $(OUT)/sprites.log \
 	  && printf '  $(c_ok)ok$(c_off)    sprites -> $(OUT)/sprites.ppm\n' \
 	  || { printf '  $(c_err)FAIL$(c_off)  sprites\n'; cat $(OUT)/sprites.log; exit 1; }
@@ -94,6 +97,11 @@ run-gltf-viewer: release ## Load a glTF through the VFS and render it textured
 run-sprites: release ## Draw the 2D sample: batching, bitmap text, frame animation
 	@mkdir -p $(OUT)
 	./target/release/sprites $(OUT)/sprites.ppm
+
+.PHONY: run-articulated
+run-articulated: release ## Animate a hierarchy, lower it, draw it with billboards
+	@mkdir -p $(OUT)
+	./target/release/articulated $(OUT)/articulated.ppm
 
 .PHONY: compare-backends
 compare-backends: release ## Render the same scene on CPU and GPU and diff them
@@ -156,6 +164,8 @@ link: ## Point dependencies at sibling checkouts for local cross-repo work
 	   printf 'mua-rhi     = { path = "../render/crates/mua-rhi" }\n' >> Cargo.toml; \
 	   printf 'mua-rhi-cpu = { path = "../render/crates/mua-rhi-cpu" }\n' >> Cargo.toml; \
 	   printf 'mua-sprite  = { path = "../render/crates/mua-sprite" }\n' >> Cargo.toml; \
+	   printf '[patch."https://github.com/MUAEngine/scene"]\n' >> Cargo.toml; \
+	   printf 'mua-scene   = { path = "../scene/crates/mua-scene" }\n' >> Cargo.toml; \
 	   printf '[patch."https://github.com/MUAEngine/assets"]\n' >> Cargo.toml; \
 	   printf 'mua-assets  = { path = "../assets/crates/mua-assets" }\n' >> Cargo.toml; \
 	   printf '  $(c_ok)ok$(c_off)    linked to sibling checkouts\n'; \

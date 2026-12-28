@@ -3,6 +3,18 @@
 version = 4
 
 [[package]]
+name = "articulated"
+version = "2027.1.0"
+dependencies = [
+ "mua-math",
+ "mua-profile",
+ "mua-rhi",
+ "mua-rhi-cpu",
+ "mua-scene",
+ "mua-sprite",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -111,7 +123,7 @@ dependencies = [
 [[package]]
 name = "mua-assets"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/assets?branch=main#82fee48446c7b5b51eee28e6e23b0d300aec775d"
+source = "git+https://github.com/MUAEngine/assets?branch=main#597a1aa482053323a19cb92ff66c15f60da3b2ca"
 dependencies = [
  "mua-math",
 ]
@@ -159,7 +171,7 @@ source = "git+https://github.com/MUAEngine/core?branch=main#150bc3fb8031b9c92973
 [[package]]
 name = "mua-rhi"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#121d6177aa0437faddb7b89c15c3089c6eb44c87"
+source = "git+https://github.com/MUAEngine/render?branch=main#e4e23460e8289fee8299e56fc7140f93da8da55f"
 dependencies = [
  "mua-math",
 ]
@@ -167,7 +179,7 @@ dependencies = [
 [[package]]
 name = "mua-rhi-cpu"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#121d6177aa0437faddb7b89c15c3089c6eb44c87"
+source = "git+https://github.com/MUAEngine/render?branch=main#e4e23460e8289fee8299e56fc7140f93da8da55f"
 dependencies = [
  "mua-math",
  "mua-rhi",
@@ -176,7 +188,7 @@ dependencies = [
 [[package]]
 name = "mua-rhi-gl"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#121d6177aa0437faddb7b89c15c3089c6eb44c87"
+source = "git+https://github.com/MUAEngine/render?branch=main#e4e23460e8289fee8299e56fc7140f93da8da55f"
 dependencies = [
  "glow",
  "khronos-egl",
@@ -187,9 +199,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mua-scene"
+version = "2027.1.0"
+source = "git+https://github.com/MUAEngine/scene?branch=main#53c812d10b4fb12aae46f383be14478f26683269"
+dependencies = [
+ "mua-assets",
+ "mua-math",
+ "mua-profile",
+]
+
+[[package]]
 name = "mua-sprite"
 version = "2027.1.0"
-source = "git+https://github.com/MUAEngine/render?branch=main#121d6177aa0437faddb7b89c15c3089c6eb44c87"
+source = "git+https://github.com/MUAEngine/render?branch=main#e4e23460e8289fee8299e56fc7140f93da8da55f"
 dependencies = [
  "mua-math",
  "mua-rhi",
@@ -218,9 +240,9 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.112"
+version = "1.0.113"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "98498feb02bb59e43915480cf71e8e2f2fa2e787c29705f563aab7b4a7916263"
+checksum = "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229"
 dependencies = [
  "unicode-ident",
 ]
@@ -277,9 +299,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.11"
+version = "3.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a94fe7f87ab77057b1672484e386eb8645b0b9b59db4ee8caca9ee41997aef2"
+checksum = "b72eeaa69e2cd64084ba427a92c2838858189ee7942021345e2e5cedf20f3ae5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -299,9 +321,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.55.0"
+version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
+checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "pin-project-lite",
 ]
